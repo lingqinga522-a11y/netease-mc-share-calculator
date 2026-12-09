@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>网易我的世界 · 分成计算器</title>
-<meta name="description" content="输入钻石收益与兑换比例，计算开发者分成与平台抽成。">
+<title>网易我的世界 · 阶梯分成计算器</title>
+<meta name="description" content="按 2026 新规计算网易我的世界月流水分成：钻石流水、兑换比例、阶梯抽成。">
 <style>
-  :root{--bg:#0b0f18;--card:#121a26;--line:#22314a;--text:#e8f0ff;--sub:#8ea3c0;--green:#56e37a;--cyan:#38e8ff;--red:#ff7a6e}
+  :root{--bg:#0b0f18;--card:#121a26;--line:#22314a;--text:#e8f0ff;--sub:#8ea3c0;--green:#56e37a;--cyan:#38e8ff;--red:#ff7a6e;--amber:#ffc45e}
   *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(900px 500px at 20% 0%,#12332a33,transparent),radial-gradient(800px 500px at 90% 20%,#0e2a3a55,transparent),var(--bg);color:var(--text);
+  body{margin:0;background:radial-gradient(900px 500px at 15% 0%,#12332a55,transparent),radial-gradient(800px 500px at 90% 15%,#0e2a3a66,transparent),var(--bg);color:var(--text);
        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",system-ui,sans-serif;min-height:100vh}
-  main{max-width:760px;margin:0 auto;padding:48px 20px 72px}
-  h1{font-size:clamp(26px,5vw,40px);margin:0 0 8px}
+  main{max-width:780px;margin:0 auto;padding:48px 20px 72px}
+  h1{font-size:clamp(24px,5vw,40px);margin:0 0 8px}
   h1 span{color:var(--green)}
-  .lead{color:var(--sub);margin:0 0 28px;line-height:1.7}
+  .lead{color:var(--sub);margin:0 0 26px;line-height:1.7}
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
   label{display:block;color:var(--sub);font-size:13px;margin:0 0 6px}
   input{width:100%;background:#0d1520;border:1px solid var(--line);border-radius:10px;color:var(--text);
@@ -21,7 +21,9 @@
   input:focus{border-color:var(--green)}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:520px){.grid{grid-template-columns:1fr}}
-  .out{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  .tier{display:flex;align-items:center;gap:10px;margin:2px 0 18px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--sub);font-size:14px}
+  .tier b{color:var(--amber)}
+  .out{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:520px){.out{grid-template-columns:1fr}}
   .box{border:1px solid var(--line);border-radius:14px;padding:16px}
   .k{color:var(--sub);font-size:12px;letter-spacing:.08em}
@@ -30,19 +32,20 @@
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
   th:first-child,td:first-child{text-align:left;color:var(--sub)}
-  .note{color:var(--sub);font-size:13px;line-height:1.8}
-  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:28px}
+  tr.on td{color:var(--green);font-weight:700}
+  .note{color:var(--sub);font-size:13px;line-height:1.9}
+  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:26px}
 </style>
 </head>
 <body>
 <main>
-  <h1>网易我的世界 <span>分成计算器</span></h1>
-  <p class="lead">输入总收益（钻石）和兑换比例，算出开发者所得与平台抽成。比例可改，方便对比不同分成方案。</p>
+  <h1>网易我的世界 <span>阶梯分成计算器</span></h1>
+  <p class="lead">2026 新规：按**单个作品**月流水阶梯抽成。输入钻石流水与兑换比例，算出平台抽多少、开发者剩多少。</p>
 
   <div class="card">
     <div class="grid">
       <div>
-        <label>总收益（钻石）</label>
+        <label>月流水（钻石）</label>
         <input id="diamonds" type="number" value="77950" min="0" step="1">
       </div>
       <div>
@@ -50,20 +53,21 @@
         <input id="perYuan" type="number" value="100" min="1" step="1">
       </div>
       <div>
-        <label>开发者分成比例（%）</label>
-        <input id="share" type="number" value="8.46" min="0" max="100" step="0.01">
+        <label>开发者分成（元，可选）</label>
+        <input id="devOverride" type="number" placeholder="填了就用这个值" step="0.01">
       </div>
       <div>
-        <label>开发者分成（元，可选）</label>
-        <input id="devYuan" type="number" placeholder="填了就用这个值" step="0.01">
+        <label>平台抽成比例（%，自动）</label>
+        <input id="platRate" type="text" readonly>
       </div>
     </div>
+    <div class="tier" id="tier">档位：按月流水判定</div>
   </div>
 
   <div class="card">
     <div class="out">
       <div class="box">
-        <div class="k">总收入</div>
+        <div class="k">总流水</div>
         <div class="v" id="gross">--</div>
       </div>
       <div class="box">
@@ -82,18 +86,23 @@
   </div>
 
   <div class="card">
-    <div class="k" style="margin-bottom:10px">不同分成比例对比</div>
+    <div class="k" style="margin-bottom:10px">阶梯规则</div>
     <table id="table">
-      <thead><tr><th>分成比例</th><th>开发者</th><th>平台抽成</th></tr></thead>
-      <tbody></tbody>
+      <thead><tr><th>月流水（钻石）</th><th>平台抽成</th><th>开发者留存</th></tr></thead>
+      <tbody>
+        <tr data-max="1000000"><td>100 万以下</td><td>50%</td><td>50%</td></tr>
+        <tr data-min="1000000" data-max="10000000"><td>100 万 – 1000 万</td><td>47.5%</td><td>52.5%</td></tr>
+        <tr data-min="10000000"><td>1000 万以上</td><td>45%</td><td>55%</td></tr>
+      </tbody>
     </table>
   </div>
 
   <div class="card note">
     <strong>说明</strong><br>
-    · 钻石兑换比例以网易后台为准，这里只是换算工具，不代表官方汇率。<br>
-    · 抽成比例 = 平台抽成 ÷ 总收入，已包含渠道费、税费等一切扣项。<br>
-    · 如果「开发者分成」填了值，将优先使用该值，分成比例改为反推显示。
+    · 阶梯只看**单个作品**的月流水，不再把所有作品合并计算。<br>
+    · 已取消“技术服务费”，平台抽成比例即最终比例，不再额外扣。<br>
+    · 端游与手游阶梯不同，此计算器按手游规则。<br>
+    · 兑换比例以网易后台为准，这里只是换算工具。
   </div>
 
   <div class="foot">纯前端计算 · 不联网 · 数据留在本地</div>
@@ -103,38 +112,38 @@
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
 
-function calc(){
-  const diamonds = Math.max(0, Number($('diamonds').value) || 0);
-  const perYuan = Math.max(1, Number($('perYuan').value) || 1);
-  const gross = diamonds / perYuan;
-  let share = Number($('share').value);
-  let dev = Number($('devYuan').value);
+function tierOf(d){
+  if (d < 1_000_000) return {rate:0.50, label:'100 万钻以下'};
+  if (d <= 10_000_000) return {rate:0.475, label:'100 万 – 1000 万钻'};
+  return {rate:0.45, label:'1000 万钻以上'};
+}
 
-  if (dev > 0) {
-    share = gross > 0 ? dev / gross * 100 : 0;
-    $('share').value = share.toFixed(2);
-  } else {
-    dev = gross * (isFinite(share) ? share : 0) / 100;
-  }
+function calc(){
+  const d = Math.max(0, Number($('diamonds').value) || 0);
+  const per = Math.max(1, Number($('perYuan').value) || 1);
+  const gross = d / per;
+  const t = tierOf(d);
+  let dev = Number($('devOverride').value);
+
+  const platRate = dev > 0 && gross > 0 ? Math.max(0, 1 - dev / gross) : t.rate;
+  if (dev > 0) { $('devOverride').value = dev.toFixed(2); }
+  else { dev = gross * (1 - t.rate); }
 
   const cut = Math.max(0, gross - dev);
-  const cutRate = gross > 0 ? cut / gross * 100 : 0;
-
+  $('platRate').value = (platRate * 100).toFixed(2) + '%';
+  $('tier').innerHTML = `当前档位：<b>${t.label}</b>　平台抽 <b>${(t.rate*100).toFixed(1)}%</b>，开发者留 <b>${((1-t.rate)*100).toFixed(1)}%</b>`;
   $('gross').textContent = fmt(gross) + ' 元';
   $('dev').textContent = fmt(dev) + ' 元';
   $('cut').textContent = fmt(cut) + ' 元';
-  $('cutRate').textContent = cutRate.toFixed(2) + '%';
+  $('cutRate').textContent = (platRate * 100).toFixed(2) + '%';
 
-  const rows = [0.0846, 0.1, 0.2, 0.3, 0.5, 0.7].map(r => {
-    const d = gross * r, c = gross - d;
-    return `<tr><td>${(r*100).toFixed(2)}%</td><td>${fmt(d)}</td><td>${fmt(c)}</td></tr>`;
+  document.querySelectorAll('#table tbody tr').forEach(tr => {
+    const min = Number(tr.dataset.min || 0), max = Number(tr.dataset.max || Infinity);
+    tr.classList.toggle('on', d >= min && d < max);
   });
-  $('table').querySelector('tbody').innerHTML = rows.join('');
 }
 
-['diamonds','perYuan','share','devYuan'].forEach(id => $(id).addEventListener('input', calc));
-// 输入分成比例时清掉手工分成，避免互相覆盖
-$('share').addEventListener('input', () => { $('devYuan').value = ''; calc(); });
+['diamonds','perYuan','devOverride'].forEach(id => $(id).addEventListener('input', calc));
 calc();
 </script>
 </body>
