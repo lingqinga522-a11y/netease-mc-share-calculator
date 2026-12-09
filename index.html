@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网易我的世界 · 分成计算器</title>
+<meta name="description" content="输入钻石收益与兑换比例，计算开发者分成与平台抽成。">
+<style>
+  :root{--bg:#0b0f18;--card:#121a26;--line:#22314a;--text:#e8f0ff;--sub:#8ea3c0;--green:#56e37a;--cyan:#38e8ff;--red:#ff7a6e}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 20% 0%,#12332a33,transparent),radial-gradient(800px 500px at 90% 20%,#0e2a3a55,transparent),var(--bg);color:var(--text);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",system-ui,sans-serif;min-height:100vh}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 72px}
+  h1{font-size:clamp(26px,5vw,40px);margin:0 0 8px}
+  h1 span{color:var(--green)}
+  .lead{color:var(--sub);margin:0 0 28px;line-height:1.7}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+  label{display:block;color:var(--sub);font-size:13px;margin:0 0 6px}
+  input{width:100%;background:#0d1520;border:1px solid var(--line);border-radius:10px;color:var(--text);
+        font:inherit;font-size:17px;padding:11px 12px;outline:none}
+  input:focus{border-color:var(--green)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+  .out{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  @media(max-width:520px){.out{grid-template-columns:1fr}}
+  .box{border:1px solid var(--line);border-radius:14px;padding:16px}
+  .k{color:var(--sub);font-size:12px;letter-spacing:.08em}
+  .v{font-size:clamp(20px,4vw,28px);font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+  .g{color:var(--green)} .c{color:var(--cyan)} .r{color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left;color:var(--sub)}
+  .note{color:var(--sub);font-size:13px;line-height:1.8}
+  .foot{text-align:center;color:var(--sub);font-size:12px;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <h1>网易我的世界 <span>分成计算器</span></h1>
+  <p class="lead">输入总收益（钻石）和兑换比例，算出开发者所得与平台抽成。比例可改，方便对比不同分成方案。</p>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>总收益（钻石）</label>
+        <input id="diamonds" type="number" value="77950" min="0" step="1">
+      </div>
+      <div>
+        <label>兑换比例（多少钻 = 1 元）</label>
+        <input id="perYuan" type="number" value="100" min="1" step="1">
+      </div>
+      <div>
+        <label>开发者分成比例（%）</label>
+        <input id="share" type="number" value="8.46" min="0" max="100" step="0.01">
+      </div>
+      <div>
+        <label>开发者分成（元，可选）</label>
+        <input id="devYuan" type="number" placeholder="填了就用这个值" step="0.01">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="out">
+      <div class="box">
+        <div class="k">总收入</div>
+        <div class="v" id="gross">--</div>
+      </div>
+      <div class="box">
+        <div class="k">开发者所得</div>
+        <div class="v g" id="dev">--</div>
+      </div>
+      <div class="box">
+        <div class="k">平台抽成</div>
+        <div class="v r" id="cut">--</div>
+      </div>
+      <div class="box">
+        <div class="k">平台抽成比例</div>
+        <div class="v c" id="cutRate">--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="k" style="margin-bottom:10px">不同分成比例对比</div>
+    <table id="table">
+      <thead><tr><th>分成比例</th><th>开发者</th><th>平台抽成</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card note">
+    <strong>说明</strong><br>
+    · 钻石兑换比例以网易后台为准，这里只是换算工具，不代表官方汇率。<br>
+    · 抽成比例 = 平台抽成 ÷ 总收入，已包含渠道费、税费等一切扣项。<br>
+    · 如果「开发者分成」填了值，将优先使用该值，分成比例改为反推显示。
+  </div>
+
+  <div class="foot">纯前端计算 · 不联网 · 数据留在本地</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function calc(){
+  const diamonds = Math.max(0, Number($('diamonds').value) || 0);
+  const perYuan = Math.max(1, Number($('perYuan').value) || 1);
+  const gross = diamonds / perYuan;
+  let share = Number($('share').value);
+  let dev = Number($('devYuan').value);
+
+  if (dev > 0) {
+    share = gross > 0 ? dev / gross * 100 : 0;
+    $('share').value = share.toFixed(2);
+  } else {
+    dev = gross * (isFinite(share) ? share : 0) / 100;
+  }
+
+  const cut = Math.max(0, gross - dev);
+  const cutRate = gross > 0 ? cut / gross * 100 : 0;
+
+  $('gross').textContent = fmt(gross) + ' 元';
+  $('dev').textContent = fmt(dev) + ' 元';
+  $('cut').textContent = fmt(cut) + ' 元';
+  $('cutRate').textContent = cutRate.toFixed(2) + '%';
+
+  const rows = [0.0846, 0.1, 0.2, 0.3, 0.5, 0.7].map(r => {
+    const d = gross * r, c = gross - d;
+    return `<tr><td>${(r*100).toFixed(2)}%</td><td>${fmt(d)}</td><td>${fmt(c)}</td></tr>`;
+  });
+  $('table').querySelector('tbody').innerHTML = rows.join('');
+}
+
+['diamonds','perYuan','share','devYuan'].forEach(id => $(id).addEventListener('input', calc));
+// 输入分成比例时清掉手工分成，避免互相覆盖
+$('share').addEventListener('input', () => { $('devYuan').value = ''; calc(); });
+calc();
+</script>
+</body>
+</html>
